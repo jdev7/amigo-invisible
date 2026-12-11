@@ -1,4 +1,316 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Amigo Invisible de Navidad</title><style>*{box-sizing:border-box}body{font-family:system-ui;background:#eef4ec;color:#234332;margin:0;padding:24px}main{max-width:520px;margin:auto;background:white;border-radius:22px;overflow:hidden;box-shadow:0 10px 40px #23433222}header{background:#174c36;color:white;text-align:center;padding:24px}h1{margin:8px}section{padding:22px}button,a.share{display:block;width:100%;border:0;border-radius:10px;padding:12px;margin:8px 0;background:#174c36;color:white;font:inherit;text-align:center;text-decoration:none;cursor:pointer}button:disabled{opacity:.5}article{background:#fff8e9;padding:14px;border-radius:12px;margin:12px 0}small{color:#53665a}input{width:100%;font:inherit;padding:12px;border:1px solid #aaa;border-radius:10px}#result{text-align:center;font-size:30px;font-weight:bold;color:#174c36}</style></head><body><main><header>🎄 ✨ 🎄<h1>Amigo Invisible</h1>Sorteo de Navidad</header><section id="setup"><p>Isa, Juanito, Jorge, Gabi, Lucía y Joaquín. Nadie se regala a sí mismo ni a su cónyuge.</p><button id="draw">Generar sorteo</button><div id="links"></div></section><section id="reveal" hidden><p id="hello" style="text-align:center;font-size:22px"></p><button id="show">Descubrir mi amigo invisible 🎁</button><p id="result" aria-live="polite"></p><button id="hide" hidden>Ocultar resultado</button><small>¡Guarda el secreto!</small></section></main><script>
-const people=['Isa','Juanito','Jorge','Gabi','Lucía','Joaquín'];const spouse=[2,3,0,1,5,4];const $=id=>document.getElementById(id);function random(n){const a=new Uint32Array(1);const limit=4294967296-4294967296%n;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}function draw(){let a;do{a=[0,1,2,3,4,5];for(let i=5;i>0;i--){let j=random(i+1);[a[i],a[j]]=[a[j],a[i]]}}while(a.some((v,i)=>v===i||v===spouse[i]));return a}const key='amigo-invisible-navidad-v1';function render(a){$('draw').disabled=true;$('links').replaceChildren();const p=document.createElement('p');p.textContent='Comparte cada enlace únicamente con su destinatario.';$('links').append(p);people.forEach((name,i)=>{const u=new URL(location.href);u.search='';u.hash=btoa(JSON.stringify([i,a[i]]));const msg='¡Hola, '+name+'! 🎄\nDescubre quién es tu amigo invisible 🎁\n'+u.href;const card=document.createElement('article');const title=document.createElement('strong');title.textContent=name;card.append(title);for(const [label,href] of [['Compartir por WhatsApp','https://wa.me/?text='+encodeURIComponent(msg)],['Enviar por correo','mailto:?subject='+encodeURIComponent('Amigo invisible de Navidad')+'&body='+encodeURIComponent(msg)]]){const link=document.createElement('a');link.className='share';link.textContent=label;link.href=href;card.append(link)}const b=document.createElement('button');b.textContent='Copiar mensaje';b.onclick=async()=>{try{await navigator.clipboard.writeText(msg);b.textContent='¡Copiado!'}catch{prompt('Copia este mensaje:',msg)}};card.append(b);$('links').append(card)});const reset=document.createElement('button');reset.textContent='Crear un nuevo sorteo';reset.onclick=()=>{if(confirm('¿Crear otro sorteo? Los enlaces anteriores seguirán mostrando sus resultados.')){try{localStorage.removeItem(key)}catch{}$('draw').disabled=false;$('links').replaceChildren()}};$('links').append(reset)}
-if(location.hash){$('setup').hidden=true;$('reveal').hidden=false;try{const [i,j]=JSON.parse(atob(location.hash.slice(1)));if(!Number.isInteger(i)||!Number.isInteger(j)||!people[i]||!people[j]||i===j||spouse[i]===j)throw Error();$('hello').textContent='¡Hola, '+people[i]+'! 🎄';$('show').onclick=()=>{$('result').textContent=people[j]+' 🎁';$('hide').hidden=false};$('hide').onclick=()=>{$('result').textContent='';$('hide').hidden=true}}catch{$('result').textContent='Enlace no válido';$('show').disabled=true}}else{$('draw').onclick=()=>{const a=draw();try{localStorage.setItem(key,JSON.stringify(a))}catch{}render(a)};try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a)&&a.length===6&&new Set(a).size===6&&a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<6&&v!==i&&v!==spouse[i]))render(a)}catch{}}
-</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Invisible de Navidad</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui;background:#eef4ec;color:#234332;margin:0;padding:24px}
+main{max-width:560px;margin:auto;background:white;border-radius:22px;overflow:hidden;box-shadow:0 10px 40px #23433222}
+header{background:#174c36;color:white;text-align:center;padding:24px}
+h1{margin:8px}
+h2{font-size:18px;margin:20px 0 8px}
+section{padding:22px}
+button,a.share{display:block;width:100%;border:0;border-radius:10px;padding:12px;margin:8px 0;background:#174c36;color:white;font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+button.secondary,a.secondary{background:#dfeae3;color:#174c36}
+button.danger{background:#f3dcdc;color:#8a2323}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px}
+.row>button{margin:4px 0}
+article{background:#fff8e9;padding:14px;border-radius:12px;margin:12px 0}
+article.person{display:grid;gap:8px}
+small,.hint{color:#53665a}
+.hint{font-size:14px}
+input,select{width:100%;font:inherit;padding:12px;border:1px solid #aaa;border-radius:10px;background:white}
+#result{text-align:center;font-size:30px;font-weight:bold;color:#174c36}
+#hello{text-align:center;font-size:22px}
+#msg{color:#8a2323;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+<header>🎄 ✨ 🎄<h1>Amigo Invisible</h1>Sorteo de Navidad</header>
+
+<section id="admin" hidden>
+  <div id="saved-wrap" hidden>
+    <h2>Sorteos guardados</h2>
+    <div id="saved"></div>
+  </div>
+  <div class="row">
+    <button id="export" class="secondary">Exportar sorteos</button>
+    <button id="import" class="secondary">Importar sorteos</button>
+  </div>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+  <p class="hint">Los sorteos y teléfonos se guardan solo en este navegador. Para llevarlos a otro equipo, exporta e importa el archivo (contiene teléfonos: no lo subas a ningún repositorio).</p>
+
+  <h2>Nuevo sorteo</h2>
+  <input id="title" placeholder="Nombre del sorteo (opcional), p. ej. Navidad 2026" maxlength="60">
+  <div id="people"></div>
+  <button id="add" class="secondary">+ Añadir participante</button>
+  <p class="hint">Teléfono con prefijo del país (+34…). Si pones 9 cifras sin prefijo se asume +34.</p>
+  <button id="draw">Generar sorteo</button>
+  <p id="msg" aria-live="polite"></p>
+</section>
+
+<section id="draw-view" hidden>
+  <button id="back" class="secondary">← Volver</button>
+  <h2 id="dtitle"></h2>
+  <p class="hint">Cada enlace lleva el resultado de esa persona: envíalo únicamente a su destinatario.</p>
+  <div id="links"></div>
+</section>
+
+<section id="reveal" hidden>
+  <p id="hello"></p>
+  <button id="show">Descubrir mi amigo invisible 🎁</button>
+  <p id="result" aria-live="polite"></p>
+  <button id="hide" hidden>Ocultar resultado</button>
+  <small>¡Guarda el secreto!</small>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* Sorteo original (enlaces ya repartidos con índices): se mantiene para que sigan funcionando. */
+const LEGACY={people:['Isa','Juanito','Jorge','Gabi','Lucía','Joaquín'],spouse:[2,3,0,1,5,4]};
+const KEY='amigo-invisible-sorteos-v2',DRAFT='amigo-invisible-borrador-v2',OLD='amigo-invisible-navidad-v1';
+
+/* Codificación UTF-8 segura en base64 (el resultado viaja en la parte # de la URL). */
+const enc=o=>{let s='';new TextEncoder().encode(JSON.stringify(o)).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const dec=h=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h),c=>c.charCodeAt(0))));
+
+function random(n){const a=new Uint32Array(1);const limit=4294967296-4294967296%n;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}
+function makeDraw(people){
+  const n=people.length;
+  for(let t=0;t<20000;t++){
+    const a=[...Array(n).keys()];
+    for(let i=n-1;i>0;i--){const j=random(i+1);[a[i],a[j]]=[a[j],a[i]]}
+    if(a.every((v,i)=>v!==i&&v!==people[i].partner))return a;
+  }
+  return null;
+}
+const uid=()=>Date.now().toString(36)+random(1e9).toString(36);
+const clean=p=>({name:String(p.name||'').trim().slice(0,40),phone:String(p.phone||'').trim().slice(0,30),partner:Number.isInteger(p.partner)?p.partner:-1});
+
+function valid(d){
+  try{
+    const n=d.people.length;
+    if(typeof d.id!=='string'||!(n>=3&&n<=50)||d.to.length!==n||new Set(d.to).size!==n)return false;
+    const names=new Set();
+    for(let i=0;i<n;i++){
+      const p=d.people[i],t=d.to[i];
+      if(typeof p.name!=='string'||!p.name.trim()||typeof p.phone!=='string')return false;
+      if(!Number.isInteger(p.partner)||p.partner<-1||p.partner>=n||p.partner===i)return false;
+      if(!Number.isInteger(t)||t<0||t>=n||t===i||t===p.partner)return false;
+      names.add(p.name.trim().toLowerCase());
+    }
+    return names.size===n;
+  }catch{return false}
+}
+
+/* Números de WhatsApp: solo dígitos, con prefijo de país (9 cifras sin prefijo = España). */
+function waNumber(s){
+  let d=String(s).replace(/[^\d+]/g,'');
+  if(!d)return '';
+  d=d.startsWith('+')?d.slice(1):d.startsWith('00')?d.slice(2):d;
+  d=d.replace(/\D/g,'');
+  return d.length===9?'34'+d:d;
+}
+const waLink=(phone,text)=>'https://wa.me/'+waNumber(phone)+'?text='+encodeURIComponent(text);
+
+/* ---------- Vista del destinatario (enlace con #) ---------- */
+function parseHash(h){
+  const o=dec(decodeURIComponent(h));
+  if(Array.isArray(o)){
+    const [i,j]=o,P=LEGACY.people;
+    if(!Number.isInteger(i)||!Number.isInteger(j)||!P[i]||!P[j]||i===j||LEGACY.spouse[i]===j)throw Error();
+    return [P[i],P[j]];
+  }
+  if(typeof o.g==='string'&&typeof o.r==='string'&&o.g.trim()&&o.r.trim()&&o.g!==o.r&&o.g.length<=60&&o.r.length<=60)return [o.g,o.r];
+  throw Error();
+}
+
+if(location.hash.length>1){
+  $('reveal').hidden=false;
+  try{
+    const [giver,receiver]=parseHash(location.hash.slice(1));
+    $('hello').textContent='¡Hola, '+giver+'! 🎄';
+    $('show').onclick=()=>{$('result').textContent=receiver+' 🎁';$('hide').hidden=false};
+    $('hide').onclick=()=>{$('result').textContent='';$('hide').hidden=true};
+  }catch{
+    $('result').textContent='Enlace no válido';
+    $('show').disabled=true;
+  }
+}else{
+  initAdmin();
+}
+
+/* ---------- Vista de administración (sin #) ---------- */
+function initAdmin(){
+  $('admin').hidden=false;
+
+  const store={
+    get(k){try{return localStorage.getItem(k)}catch{return null}},
+    set(k,v){try{localStorage.setItem(k,v)}catch{}}
+  };
+  let draws=[];
+  try{const raw=JSON.parse(store.get(KEY));if(Array.isArray(raw))draws=raw.filter(valid)}catch{}
+
+  // Migración: último sorteo del formato anterior (una sola vez, si aún no hay sorteos nuevos).
+  if(store.get(KEY)===null){
+    try{
+      const a=JSON.parse(store.get(OLD));
+      const P=LEGACY.people,S=LEGACY.spouse;
+      if(Array.isArray(a)&&a.length===6&&new Set(a).size===6&&a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<6&&v!==i&&v!==S[i])){
+        draws.push({id:'legacy-v1',date:null,title:'Sorteo anterior',people:P.map((name,i)=>({name,phone:'',partner:S[i]})),to:a});
+      }
+    }catch{}
+  }
+  const saveDraws=()=>store.set(KEY,JSON.stringify(draws));
+  saveDraws();
+
+  let draft={title:'',people:[{name:'',phone:'',partner:-1},{name:'',phone:'',partner:-1},{name:'',phone:'',partner:-1}]};
+  try{
+    const d=JSON.parse(store.get(DRAFT));
+    if(d&&Array.isArray(d.people)&&d.people.length&&d.people.length<=50){
+      draft={title:String(d.title||'').slice(0,60),people:d.people.map(clean)};
+      draft.people.forEach((p,i)=>{if(p.partner<-1||p.partner>=draft.people.length||p.partner===i)p.partner=-1});
+    }
+  }catch{}
+  const saveDraft=()=>store.set(DRAFT,JSON.stringify(draft));
+
+  const fmt=d=>d.date?new Date(d.date).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'sin fecha';
+  const say=t=>{$('msg').textContent=t};
+
+  /* Lista de sorteos guardados */
+  function renderSaved(){
+    const box=$('saved');box.replaceChildren();
+    $('saved-wrap').hidden=!draws.length;
+    [...draws].reverse().forEach(d=>{
+      const card=document.createElement('article');
+      const t=document.createElement('strong');t.textContent=(d.title||'Sorteo')+' · '+fmt(d);
+      const names=document.createElement('div');const s=document.createElement('small');s.textContent=d.people.map(p=>p.name).join(', ');names.append(s);
+      const row=document.createElement('div');row.className='row';
+      const mk=(label,cls,fn)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=fn;row.append(b)};
+      mk('Ver enlaces','',()=>showDraw(d));
+      mk('Reutilizar','secondary',()=>{
+        draft={title:'',people:d.people.map(p=>({...p}))};
+        $('title').value='';saveDraft();renderPeople();say('Participantes cargados: edítalos y genera un sorteo nuevo.');
+        $('title').scrollIntoView({behavior:'smooth'});
+      });
+      mk('Borrar','danger',()=>{
+        if(!confirm('¿Borrar este sorteo? Dejarás de verlo aquí, pero los enlaces ya enviados seguirán funcionando.'))return;
+        draws=draws.filter(x=>x!==d);saveDraws();renderSaved();
+      });
+      card.append(t,names,row);box.append(card);
+    });
+  }
+
+  /* Editor de participantes */
+  function setPartner(i,j){
+    const P=draft.people;
+    if(P[i].partner>=0)P[P[i].partner].partner=-1;
+    if(j>=0){if(P[j].partner>=0)P[P[j].partner].partner=-1;P[j].partner=i}
+    P[i].partner=j;
+  }
+  function refreshPartners(){
+    const P=draft.people;
+    document.querySelectorAll('#people select').forEach((sel,i)=>{
+      sel.replaceChildren();
+      const none=new Option('Sin pareja',-1);sel.add(none);
+      P.forEach((q,j)=>{if(j!==i)sel.add(new Option(q.name.trim()||'Participante '+(j+1),j))});
+      sel.value=String(P[i].partner);
+    });
+  }
+  function renderPeople(){
+    const box=$('people');box.replaceChildren();
+    $('title').value=draft.title;
+    draft.people.forEach((p,i)=>{
+      const row=document.createElement('article');row.className='person';
+      const name=document.createElement('input');name.placeholder='Nombre';name.maxLength=40;name.autocomplete='off';name.value=p.name;
+      name.oninput=()=>{p.name=name.value;saveDraft();refreshPartners()};
+      const tel=document.createElement('input');tel.type='tel';tel.placeholder='Teléfono (+34 600 000 000)';tel.maxLength=30;tel.value=p.phone;
+      tel.oninput=()=>{p.phone=tel.value;saveDraft()};
+      const sel=document.createElement('select');
+      sel.onchange=()=>{setPartner(i,Number(sel.value));saveDraft();refreshPartners()};
+      const del=document.createElement('button');del.className='danger';del.textContent='Quitar';
+      del.onclick=()=>{
+        const P=draft.people;P.splice(i,1);
+        P.forEach(q=>{if(q.partner===i)q.partner=-1;else if(q.partner>i)q.partner--});
+        saveDraft();renderPeople();
+      };
+      row.append(name,tel,sel,del);box.append(row);
+    });
+    refreshPartners();
+  }
+  $('title').oninput=()=>{draft.title=$('title').value;saveDraft()};
+  $('add').onclick=()=>{
+    if(draft.people.length>=50){say('Máximo 50 participantes.');return}
+    draft.people.push({name:'',phone:'',partner:-1});saveDraft();renderPeople();
+  };
+
+  /* Generar */
+  $('draw').onclick=()=>{
+    const people=draft.people.map(clean);
+    if(people.length<3)return say('Hacen falta al menos 3 participantes.');
+    if(people.some(p=>!p.name))return say('Todos los participantes necesitan nombre.');
+    if(new Set(people.map(p=>p.name.toLowerCase())).size!==people.length)return say('Los nombres no pueden repetirse.');
+    const to=makeDraw(people);
+    if(!to)return say('No hay ninguna combinación posible con esas parejas.');
+    say('');
+    const d={id:uid(),date:new Date().toISOString(),title:draft.title.trim().slice(0,60),people,to};
+    draws.push(d);saveDraws();renderSaved();showDraw(d);
+  };
+
+  /* Enlaces de un sorteo */
+  function showDraw(d){
+    $('admin').hidden=true;$('draw-view').hidden=false;window.scrollTo(0,0);
+    $('dtitle').textContent=(d.title||'Sorteo')+' · '+fmt(d);
+    const box=$('links');box.replaceChildren();
+    d.people.forEach((p,i)=>{
+      const u=new URL(location.href);u.search='';u.hash=enc({g:p.name,r:d.people[d.to[i]].name});
+      const msg='¡Hola, '+p.name+'! 🎄\nDescubre quién es tu amigo invisible 🎁\n'+u.href;
+      const card=document.createElement('article');card.className='person';
+      const title=document.createElement('strong');title.textContent=p.name;
+      const tel=document.createElement('input');tel.type='tel';tel.placeholder='Teléfono (+34 600 000 000)';tel.maxLength=30;tel.value=p.phone;
+      const wa=document.createElement('a');wa.className='share';wa.target='_blank';wa.rel='noopener';
+      const mail=document.createElement('a');mail.className='share secondary';mail.textContent='Enviar por correo';
+      mail.href='mailto:?subject='+encodeURIComponent('Amigo invisible de Navidad')+'&body='+encodeURIComponent(msg);
+      const upd=()=>{
+        wa.textContent=waNumber(p.phone)?'Enviar por WhatsApp a '+p.name:'Enviar por WhatsApp (elegir contacto)';
+        wa.href=waLink(p.phone,msg);
+      };
+      tel.oninput=()=>{p.phone=tel.value.trim().slice(0,30);saveDraws();upd()};
+      upd();
+      card.append(title,tel,wa,mail);box.append(card);
+    });
+  }
+  $('back').onclick=()=>{$('draw-view').hidden=true;$('admin').hidden=false;$('links').replaceChildren()};
+
+  /* Exportar / importar */
+  $('export').onclick=()=>{
+    const blob=new Blob([JSON.stringify({version:2,draws},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='amigo-invisible-sorteos.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('import').onclick=()=>$('file').click();
+  $('file').onchange=async()=>{
+    const f=$('file').files[0];$('file').value='';
+    if(!f)return;
+    try{
+      const o=JSON.parse(await f.text());
+      const list=(Array.isArray(o)?o:o.draws).filter(valid);
+      const have=new Set(draws.map(d=>d.id));
+      const fresh=list.filter(d=>!have.has(d.id));
+      draws.push(...fresh);saveDraws();renderSaved();
+      say(fresh.length?'Importados '+fresh.length+' sorteo(s).':'No había sorteos nuevos en el archivo.');
+    }catch{say('El archivo no es válido.')}
+  };
+
+  renderSaved();
+  renderPeople();
+}
+</script>
+</body>
+</html>
